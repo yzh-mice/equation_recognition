@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 import matplotlib.pyplot as plt
 from typing import List, Tuple
-import os
+import tensorflow as tf
 
 def load_image(image_path: str) -> np.ndarray:
     """加载图像并转换为RGB格式"""
@@ -49,7 +49,7 @@ def preprocess_image(
 
 def detect_characters(
     binary_image: np.ndarray,
-    min_area: int = 2000,
+    min_area: int = 200,
     aspect_ratio_range: Tuple[float, float] = (0.2, 2),
     vertical_tolerance: int = 20
 ) -> List[Tuple[int, int, int, int]]:
@@ -114,8 +114,7 @@ def process_and_save_chars(
     border_size: int = 5,
     output_dir: str = "chars"
 ) -> List[np.ndarray]:
-    """处理并保存字符图像"""
-    os.makedirs(output_dir, exist_ok=True)
+    
     all_chars = []
     
     for idx, (x, y, w, h) in enumerate(char_boxes):
@@ -140,14 +139,12 @@ def process_and_save_chars(
                 output_size, 
                 interpolation=cv2.INTER_AREA
             )
-
             resized = 255 - resized  # 反转颜色
-            
-            # 保存图像
-            cv2.imwrite(
-                f"{output_dir}/char_{idx}_{sub_idx}.png", 
-                resized
-            )
+            resized = resized/255.0  # 归一化到 [0, 1]
+            # 添加批次维度，使其变成 (1, 28, 28, 1)
+            resized = np.expand_dims(resized, axis=0)
+            resized = np.expand_dims(resized, axis=-1)
+
             all_chars.append(resized)
     
     return all_chars
@@ -167,11 +164,13 @@ def visualize_results(
     plt.axis('off')
     plt.show()
 
+
+
 # ------------------------- 主流程示例 -------------------------
 if __name__ == "__main__":
     try:
         # 1. 加载图像
-        img = load_image(r"D:\USTC\CS2025\equation-recognition\20250318091954.jpg")
+        img = load_image(r"D:\USTC\CS2025\equation-recognition\20250330100542.jpg")
         
         # 2. 预处理
         processed = preprocess_image(img)

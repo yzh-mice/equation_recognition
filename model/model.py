@@ -1,6 +1,7 @@
 import tensorflow as tf
 from data_loader import data_loading
 import matplotlib.pyplot as plt
+import random
 
 
 num_classes = 16
@@ -35,7 +36,7 @@ def compile_model(model):
 def train_model(model, train_data, val_data, epochs=10, batch_size=32):
     (x_train, y_train), (x_val, y_val) = train_data, val_data
     
-    # 转换为TensorFlow Dataset（可选但推荐）
+    # 转换为TensorFlow Dataset
     train_ds = tf.data.Dataset.from_tensor_slices((x_train, y_train))
     train_ds = train_ds.shuffle(10000).batch(batch_size)
     
@@ -77,6 +78,31 @@ def plot_training_history(history):
     plt.tight_layout()
     plt.show()
 
+#可视化识别结果
+def visualize_results(images, labels, class_names=None, num_results=9):
+    label_mapping = {
+        10: ')',
+        11: '(',
+        12: '/',
+        13: '*',
+        14: '+',
+        15: '-'
+    }
+    labels= [label_mapping.get(label, label) for label in labels]
+    plt.figure(figsize=(5, 5))
+    indices = random.sample(range(len(images)), num_results)
+    for i, idx in enumerate(indices):
+        plt.subplot(3, 3, i + 1)  # 3x3 网格
+        plt.imshow(images[idx], cmap='gray')  # 如果是灰度图像，使用 cmap='gray'
+        if class_names:
+            plt.title(f"Label: {class_names[labels[idx]]}")
+        else:
+            plt.title(f"Label: {labels[idx]}")
+        plt.axis('off')
+    plt.tight_layout()
+    plt.show()
+
+
 # 主流程
 if __name__ == "__main__":
     (x_train, y_train), (x_val, y_val) = data_loading()  
@@ -87,7 +113,8 @@ if __name__ == "__main__":
                          val_data=(x_val, y_val),
                          epochs=10,
                          batch_size=32)
-    
+    # 可视化结果
+    visualize_results(x_val, y_val, num_results=9)
     # 评估模型
     val_loss, val_acc = cnn_model.evaluate(x_val, y_val, verbose=0)
     print(f"\n验证集准确率: {val_acc:.4f}")

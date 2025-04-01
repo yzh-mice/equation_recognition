@@ -1,6 +1,7 @@
 import numpy as np
 import tensorflow as tf
 import matplotlib.pyplot as plt
+import random
 
 
 # 归一化到 [0, 1] 并转换为灰度图像
@@ -35,7 +36,7 @@ def data_loading():
     image_train_mnist = (image_train_mnist / 255.0)[..., tf.newaxis]  # 形状 (60000, 28, 28, 1)
     image_val_mnist = (image_val_mnist / 255.0)[..., tf.newaxis]      # 形状 (10000, 28, 28, 1)
     # 加载自定义数据集
-    data_dir = './data/cfs'
+    data_dir = './data'
     batch_size = 32
     img_height = 28
     img_width = 28
@@ -86,6 +87,8 @@ def data_loading():
     image_val_combined = np.concatenate([image_val_mnist, image_my_val], axis=0)
     label_val_combined = np.concatenate([label_val_mnist, label_my_val], axis=0)
 
+
+
     # 打乱数据
     image_train_combined, label_train_combined = shuffle_data(image_train_combined, label_train_combined)
     image_val_combined, label_val_combined = shuffle_data(image_val_combined, label_val_combined)
@@ -94,14 +97,17 @@ def data_loading():
 
 
 def visualize_samples(images, labels, class_names=None, num_samples=9):
+    """随机展示样本"""
     plt.figure(figsize=(5, 5))
-    for i in range(num_samples):
+    # 随机选择 num_samples 个索引
+    indices = random.sample(range(len(images)), num_samples)
+    for i, idx in enumerate(indices):
         plt.subplot(3, 3, i + 1)  # 3x3 网格
-        plt.imshow(images[i], cmap='gray')  # 如果是灰度图像，使用 cmap='gray'
+        plt.imshow(images[idx], cmap='gray')  # 如果是灰度图像，使用 cmap='gray'
         if class_names:
-            plt.title(f"Label: {class_names[labels[i]]}")
+            plt.title(f"Label: {class_names[labels[idx]]}")
         else:
-            plt.title(f"Label: {labels[i]}")
+            plt.title(f"Label: {labels[idx]}")
         plt.axis('off')
     plt.tight_layout()
     plt.show()
