@@ -19,7 +19,7 @@ from image_processing.char_processor import process_and_save_chars
 if __name__ == "__main__":
     try:
         # 1. 加载图像
-        image_path = r"D:\USTC\CS2025\equation-recognition\20250407090736.jpg"
+        image_path = r"D:\USTC\CS2025\equation-recognition\20250503093704.jpg"
         img = load_image(image_path)
 
         # 2. 预处理

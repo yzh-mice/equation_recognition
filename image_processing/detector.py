@@ -1,98 +1,130 @@
+from typing import List, Tuple
 import cv2
 import numpy as np
-from typing import Tuple, List
 
-
-
-def detect_characters(
-    binary_image: np.ndarray,
-    min_area: int = 100,
-    aspect_ratio_range: Tuple[float, float] = (0.05, 10.0),
-    height_ratio: float = 0.2,  # 行分组的容差比例
-    gap_ratio: float = 1.5  # 算式分组的间距比例
-) -> List[List[List[Tuple[int, int, int, int]]]]:
-    """检测并按行和算式分组返回字符边界框"""
-    contours, _ = cv2.findContours(
-        binary_image,
-        cv2.RETR_EXTERNAL,
-        cv2.CHAIN_APPROX_SIMPLE
-    )
-
-    char_boxes = []
-    for cnt in contours:
-        x, y, w, h = cv2.boundingRect(cnt)
-        area = cv2.contourArea(cnt)
-        aspect_ratio = w / float(h) if h != 0 else 0
-
-        if (area > min_area and
-                aspect_ratio_range[0] < aspect_ratio < aspect_ratio_range[1]):
-            char_boxes.append((x, y, w, h))
-
-    # 按行分组字符边界框
-    grouped_rows = sort_char_boxes(char_boxes, height_ratio)
-
-    # 在每行内按算式分组
-    grouped_expressions = [group_expressions(row, gap_ratio) for row in grouped_rows]
-    return grouped_expressions
-
-def sort_char_boxes(
-    char_boxes: List[Tuple[int, int, int, int]],
-    height_ratio: float = 0.2  # 容差为字符高度的比例
-) -> List[List[Tuple[int, int, int, int]]]:
-    # 计算字符高度的平均值
-    heights = [h for _, _, _, h in char_boxes]
-    avg_height = sum(heights) / len(heights)
-    vertical_tolerance = avg_height * height_ratio  # 动态计算容差
-
-    # 按 y 坐标排序
-    char_boxes = sorted(char_boxes, key=lambda b: b[1])
-
-    # 按行分组
-    rows = []
-    current_row = [char_boxes[0]]  # 初始化第一行
-    for box in char_boxes[1:]:
-        # 如果当前字符的 y 坐标与当前行的 y 坐标差值小于容差，则加入当前行
-        if abs(box[1] - current_row[-1][1]) < vertical_tolerance:
-            current_row.append(box)
-        else:
-            # 否则，保存当前行并开始新的一行
-            rows.append(current_row)
-            current_row = [box]
-    rows.append(current_row)  # 添加最后一行
-
-    # 在每一行内按 x 坐标排序
-    sorted_boxes = []
-    for row in rows:
-        sorted_boxes.append(sorted(row, key=lambda b: b[0]))
-
-    return sorted_boxes
-
-def group_expressions(
-    char_boxes: List[Tuple[int, int, int, int]],
-    gap_ratio: float = 1.5  # 间距阈值为字符宽度的倍数
-) -> List[List[Tuple[int, int, int, int]]]:
-    """在一行内按水平间距分组字符，返回多个算式"""
-    if not char_boxes:
+def merge_horizontal_overlap(
+    boxes: List[Tuple[int, int, int, int]],
+    overlap_threshold: float = 0.3  # 水平方向重叠比例的最小值
+) -> List[Tuple[int, int, int, int]]:
+    """
+    合并水平方向重叠的边界框
+    参数说明：
+    - overlap_threshold: 当两个框的水平重叠比例大于该值时合并
+    """
+    if not boxes:
         return []
 
     # 按 x 坐标排序
-    char_boxes = sorted(char_boxes, key=lambda b: b[0])
+    sorted_boxes = sorted(boxes, key=lambda b: b[0])
+    merged = [list(sorted_boxes[0])]  # 使用 list 便于修改
 
-    # 计算平均字符宽度
-    widths = [w for _, _, w, _ in char_boxes]
-    avg_width = sum(widths) / len(widths)
-    gap_threshold = avg_width * gap_ratio  # 动态计算间距阈值
+    for current in sorted_boxes[1:]:
+        last = merged[-1]
+        x1, y1, w1, h1 = last
+        x2, y2, w2, h2 = current
 
-    # 按间距分组
-    expressions = []
-    current_expr = [char_boxes[0]]  # 初始化第一个算式
-    for box in char_boxes[1:]:
-        # 如果当前字符与前一个字符的间距大于阈值，则开始一个新算式
-        if box[0] - (current_expr[-1][0] + current_expr[-1][2]) > gap_threshold:
-            expressions.append(current_expr)
-            current_expr = [box]
+        # 计算水平重叠宽度
+        overlap_width = max(0, min(x1 + w1, x2 + w2) - max(x1, x2))
+        min_width = min(w1, w2)
+
+        # 计算水平重叠比例
+        horizontal_overlap_ratio = overlap_width / min_width
+
+        # 合并条件：水平重叠比例大于等于阈值
+        if horizontal_overlap_ratio >= overlap_threshold:
+            # 计算合并后的新坐标
+            new_x = min(x1, x2)
+            new_y = min(y1, y2)
+            new_w = max(x1 + w1, x2 + w2) - new_x
+            new_h = max(y1 + h1, y2 + h2) - new_y
+            merged[-1] = [new_x, new_y, new_w, new_h]
         else:
-            current_expr.append(box)
-    expressions.append(current_expr)  # 添加最后一个算式
+            merged.append(list(current))
 
-    return expressions
+    return [tuple(box) for box in merged]
+
+def detect_characters(
+    binary_image: np.ndarray,
+    min_area: int = 50,
+    aspect_ratio_range: Tuple[float, float] = (0.1, 20.0),
+    row_overlap_ratio: float = 0.5,      # 行合并垂直重叠阈值
+    char_merge_threshold: float = 0.3    # 字符合并水平阈值
+) -> List[List[List[Tuple[int, int, int, int]]]]:
+    """
+    改进版字符检测流程：
+    1. 检测原始边界框
+    2. 垂直方向合并为行
+    3. 每行内水平合并相邻字符
+    4. 按间距分组算式
+    """
+    # 步骤1：检测初始边界框
+    contours, _ = cv2.findContours(binary_image, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    boxes = []
+    for cnt in contours:
+        x, y, w, h = cv2.boundingRect(cnt)
+        area = w * h
+        aspect_ratio = w / float(h) if h != 0 else 0
+        if area > min_area and aspect_ratio_range[0] < aspect_ratio < aspect_ratio_range[1]:
+            boxes.append((x, y, w, h))
+
+    # 步骤2：垂直方向行分组
+    rows = []
+    for box in sorted(boxes, key=lambda b: b[1]):
+        found = False
+        for i, row in enumerate(rows):
+            # 计算垂直重叠率
+            y_overlap = min(box[1]+box[3], row[0][1]+row[0][3]) - max(box[1], row[0][1])
+            if y_overlap / box[3] > row_overlap_ratio:
+                rows[i].append(box)
+                found = True
+                break
+        if not found:
+            rows.append([box])
+
+    # 每行内水平合并
+    merged_rows = []
+    for row in rows:
+        # 先按 x 坐标排序再合并
+        sorted_row = sorted(row, key=lambda b: b[0])
+        merged = merge_horizontal_overlap(sorted_row, char_merge_threshold)
+        merged_rows.append(merged)
+
+    # 步骤4：按间距分组算式
+    result = []
+    for row in merged_rows:
+        # 计算动态间距阈值
+        avg_width = np.mean([w for _, _, w, _ in row]) if row else 0
+        gap_threshold = avg_width * 1.5  # 1.5倍平均宽度视为不同算式
+
+        expressions = []
+        current_expr = [row[0]] if row else []
+        
+        for box in row[1:]:
+            prev_right = current_expr[-1][0] + current_expr[-1][2]
+            if box[0] - prev_right > gap_threshold:
+                expressions.append(current_expr)
+                current_expr = [box]
+            else:
+                current_expr.append(box)
+        if current_expr:
+            expressions.append(current_expr)
+        
+        result.append(expressions)
+
+    return result
+
+# 可视化调试函数
+def visualize_merge_process(image, boxes, merged_boxes):
+    """显示合并前后的对比效果"""
+    debug_img = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
+    
+    # 绘制原始框（红色）
+    for (x, y, w, h) in boxes:
+        cv2.rectangle(debug_img, (x, y), (x+w, y+h), (0, 0, 255), 1)
+    
+    # 绘制合并后的框（绿色）
+    for (x, y, w, h) in merged_boxes:
+        cv2.rectangle(debug_img, (x, y), (x+w, y+h), (0, 255, 0), 2)
+    
+    cv2.imshow("Merge Result: Red=Original, Green=Merged", debug_img)
+    cv2.waitKey(0)

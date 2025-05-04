@@ -24,7 +24,7 @@ if __name__ == "__main__":
         print("Model input shape:", model.input_shape)
 
         # 2. 加载图像
-        image_path = r"D:\USTC\CS2025\equation-recognition\20250407090736.jpg"
+        image_path = r"test_image\20250504163445.jpg"
         img = load_image(image_path)
 
         # 3. 预处理
