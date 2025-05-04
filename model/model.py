@@ -78,8 +78,8 @@ def plot_training_history(history):
     plt.tight_layout()
     plt.show()
 
-#可视化识别结果
-def visualize_results(images, labels, class_names=None, num_results=9):
+# 可视化识别结果
+def visualize_results(images, predictions, class_names=None, num_results=9):
     label_mapping = {
         10: ')',
         11: '(',
@@ -88,16 +88,16 @@ def visualize_results(images, labels, class_names=None, num_results=9):
         14: '+',
         15: '-'
     }
-    labels= [label_mapping.get(label, label) for label in labels]
+    predictions = [label_mapping.get(pred, pred) for pred in predictions]
     plt.figure(figsize=(5, 5))
     indices = random.sample(range(len(images)), num_results)
     for i, idx in enumerate(indices):
         plt.subplot(3, 3, i + 1)  # 3x3 网格
         plt.imshow(images[idx], cmap='gray')  # 如果是灰度图像，使用 cmap='gray'
         if class_names:
-            plt.title(f"Label: {class_names[labels[idx]]}")
+            plt.title(f"Pred: {class_names[predictions[idx]]}")
         else:
-            plt.title(f"Label: {labels[idx]}")
+            plt.title(f"Pred: {predictions[idx]}")
         plt.axis('off')
     plt.tight_layout()
     plt.show()
@@ -113,12 +113,16 @@ if __name__ == "__main__":
                          val_data=(x_val, y_val),
                          epochs=10,
                          batch_size=32)
-    # 可视化结果
-    visualize_results(x_val, y_val, num_results=9)
+    # 使用模型预测
+    predictions = tf.argmax(cnn_model.predict(x_val), axis=1).numpy()
+
+    # 可视化预测结果
+    visualize_results(x_val, predictions, num_results=9)
+
     # 评估模型
     val_loss, val_acc = cnn_model.evaluate(x_val, y_val, verbose=0)
     print(f"\n验证集准确率: {val_acc:.4f}")
     plot_training_history(history)
 
-    #保存模型
+    # 保存模型
     cnn_model.save('my_model')

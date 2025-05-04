@@ -36,12 +36,5 @@ def preprocess_image(
     kernel = cv2.getStructuringElement(cv2.MORPH_RECT, blur_kernel)
     cleaned = cv2.morphologyEx(thresh, cv2.MORPH_CLOSE, kernel)
 
-    # 可视化处理后的图像
-    plt.figure(figsize=(10, 6))
-    plt.subplot(1, 2, 1)
-    plt.imshow(thresh, cmap='gray')
-    plt.title('Adaptive Thresholding')
-    plt.axis('off')
-
     return cleaned
 
