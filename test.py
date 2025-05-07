@@ -24,7 +24,19 @@ if __name__ == "__main__":
         print("Model input shape:", model.input_shape)
 
         # 2. 加载图像
-        image_path = r"test_image\20250504163445.jpg"
+        import glob
+
+        # 获取最新拍摄的图片
+        photo_dir = os.path.join(project_root, "data","camera")  # 照片存储目录
+        camera_files = glob.glob(os.path.join(photo_dir, "camera*.jpg"))
+
+        if not camera_files:
+            raise FileNotFoundError("未找到拍摄的图片，请先使用拍照程序拍摄照片")
+
+        # 按时间戳排序（文件名中的数字部分）
+        camera_files.sort(key=lambda x: int(os.path.basename(x)[6:-4]), reverse=True)
+        image_path = camera_files[0]  # 取最新的一张
+        print(f"正在处理最新拍摄的图片：{image_path}")
         img = load_image(image_path)
 
         # 3. 预处理
