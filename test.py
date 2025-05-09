@@ -2,6 +2,7 @@ import tensorflow as tf
 from keras.models import load_model
 import sys
 import os
+from tkinter import Tk, filedialog
 import matplotlib.pyplot as plt
 
 # 获取项目根目录
@@ -23,23 +24,24 @@ if __name__ == "__main__":
         model = load_model('my_model')
         print("Model input shape:", model.input_shape)
 
-        # 2. 加载图像
-        import glob
+        # 2. 创建隐藏的Tkinter根窗口
+        root = Tk()
+        root.withdraw()  # 隐藏主窗口
 
-        # 获取最新拍摄的图片
-        photo_dir = os.path.join(project_root, "data","camera")  # 照片存储目录
-        camera_files = glob.glob(os.path.join(photo_dir, "camera*.jpg"))
+        # 弹出文件选择对话框
+        image_path = filedialog.askopenfilename(
+            title="选择要识别的图片",
+            filetypes=[("JPEG files", "*.jpg"), ("All files", "*.*")],
+            initialdir=os.path.join(project_root, "data", "camera")  # 默认打开相机目录
+        )
 
-        if not camera_files:
-            raise FileNotFoundError("未找到拍摄的图片，请先使用拍照程序拍摄照片")
+        if not image_path:  # 用户取消了选择
+            raise FileNotFoundError("未选择图片")
 
-        # 按时间戳排序（文件名中的数字部分）
-        camera_files.sort(key=lambda x: int(os.path.basename(x)[6:-4]), reverse=True)
-        image_path = camera_files[0]  # 取最新的一张
-        print(f"正在处理最新拍摄的图片：{image_path}")
+        print(f"正在处理选中的图片：{image_path}")
         img = load_image(image_path)
 
-        # 3. 预处理
+        # 3. 预处理（后续代码保持不变）
         processed = preprocess_image(img)
 
         # 4. 字符检测并分组
@@ -66,6 +68,8 @@ if __name__ == "__main__":
                 # 输出识别结果
                 print(f"  Recognized Equation: {equation.strip()}")  # 使用 strip() 去掉末尾多余的空格
 
+    except FileNotFoundError as fnfe:
+        print(f"操作取消: {str(fnfe)}")
     except ValueError as ve:
         print(f"值错误: {str(ve)}")
     except FileNotFoundError as fnfe:
