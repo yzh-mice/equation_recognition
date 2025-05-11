@@ -83,3 +83,62 @@ def process_and_save_chars(
             all_chars.append(resized)
 
     return all_chars
+
+def recognize_equation(model, saved_chars):
+    """
+    识别等式中的字符，返回完整的数学表达式（支持批量预测）
+    :param model: 训练好的字符识别模型
+    :param saved_chars: 提取的字符图像列表
+    :return: 识别出的数学表达式
+    """
+    LABEL_MAPPING = {
+    0: '0', 1: '1', 2: '2', 3: '3', 4: '4',
+    5: '5', 6: '6', 7: '7', 8: '8', 9: '9',
+    10: ')', 11: '(', 12: '/', 13: '*', 14: '+', 15: '-'
+}
+
+
+    if not saved_chars:
+        return ""
+
+    # 将字符图像整理为批量输入的数组
+    batch_input = np.array(saved_chars)
+    if batch_input.ndim == 5:  # 如果多了一维，调整形状
+        batch_input = np.squeeze(batch_input, axis=1)
+
+    # 批量预测
+    predictions = model.predict(batch_input)
+
+    # 解析预测结果
+    equation = ""
+    for prediction in predictions:
+        predicted_class = np.argmax(prediction)  # 获取概率最大的类别编号
+        predicted_char = LABEL_MAPPING.get(predicted_class, '?')  # 映射类别编号到字符
+        equation += predicted_char
+
+    return equation
+
+def process_expression(model, processed_image, expr_boxes, original_image):
+    """
+    处理单个算式：识别字符、计算结果并可视化
+    :param model: 训练好的字符识别模型
+    :param processed_image: 预处理后的图像
+    :param expr_boxes: 当前算式的字符边界框
+    :param original_image: 原始图像
+    """
+    # 提取字符图像
+    saved_chars = process_and_save_chars(processed_image, expr_boxes)
+
+    # 可视化算式
+    visualize_results(original_image, expr_boxes, saved_chars)
+
+    # 识别等式
+    equation = recognize_equation(model, saved_chars)
+    print(f"    Recognized Equation: {equation}")
+
+    # 计算结果
+    try:
+        result = calculate(equation)
+        print(f"    Calculated Result: {result}\n")
+    except ValueError as calc_error:
+        print(f"    Calculation Error: {calc_error}\n")
