@@ -11,10 +11,28 @@ def normalize_and_grayscale(image, label):
 
 # 数据增强
 def augment_image(image, label):
-    # 随机亮度调整
+
+    # 转换为三通道以兼容后续操作
+    image =tf.repeat(image, 3, axis=-1)
+    
+    # 颜色空间增强
     image = tf.image.random_brightness(image, max_delta=0.1)
-    # 随机对比度调整
-    image = tf.image.random_contrast(image, lower=0.9, upper=1.1)
+    image = tf.image.random_contrast(image, lower=0.8, upper=1.2)
+    
+    # 几何变换增强
+    # 随机旋转（±10度）
+    angle = tf.random.uniform([], -10.0, 10.0) * (np.pi/180)
+    image = tf.image.rot90(image, k=tf.cast(angle/(np.pi/2), tf.int32) % 4)
+    
+    # 随机裁剪（保留85-100%区域）
+    crop_size = tf.random.uniform([], 0.85, 1.0)
+    image = tf.image.central_crop(image, central_fraction=crop_size)
+    image = tf.image.resize(image, (28, 28))
+    
+    # 恢复单通道并确保数值范围
+    image = tf.image.rgb_to_grayscale(image)
+    image = tf.clip_by_value(image, 0.0, 1.0)
+    
     return image, label
 
 # 打乱数据
@@ -35,8 +53,16 @@ def data_loading():
     # 归一化并添加通道维度
     image_train_mnist = (image_train_mnist / 255.0)[..., tf.newaxis]  # 形状 (60000, 28, 28, 1)
     image_val_mnist = (image_val_mnist / 255.0)[..., tf.newaxis]      # 形状 (10000, 28, 28, 1)
+
+    # mnist数据增强
+    image_train_mnist = tf.data.Dataset.from_tensor_slices((image_train_mnist, label_train_mnist))
+    image_train_mnist = image_train_mnist.map(augment_image)
+    image_train_mnist, label_train_mnist = zip(*list(image_train_mnist.as_numpy_iterator()))
+    image_train_mnist = np.array(image_train_mnist)
+    label_train_mnist = np.array(label_train_mnist)
+
     # 加载自定义数据集
-    data_dir = './data'
+    data_dir = 'model\data'
     batch_size = 32
     img_height = 28
     img_width = 28
@@ -62,6 +88,9 @@ def data_loading():
     # 归一化并转换为灰度
     my_train_dataset = my_train_dataset.map(normalize_and_grayscale)
     my_val_dataset = my_val_dataset.map(normalize_and_grayscale)
+
+    # 对自定义训练集进行数据增强
+    my_train_dataset = my_train_dataset.map(augment_image)
 
     # 转换为 NumPy 数组（修复：收集所有批次）
     image_my_train, label_my_train = [], []
