@@ -7,18 +7,58 @@ import random
 num_classes = 16
 
 # 构建模型
-def build_model(input_shape=(28, 28, 1)):
+
+
+
+def build_model(input_shape=(28, 28, 1), num_classes=16):
+    from tensorflow.keras import layers, regularizers
+    # 分层差异化正则化配置
+    conv_reg = regularizers.l2(1e-4)    # 卷积层较小正则化
+    dense_reg = regularizers.l2(1e-3)   # 全连接层较强正则化
+    last_reg = regularizers.l2(1e-4)    # 输出层轻微正则化
+
     model = tf.keras.Sequential([
-        tf.keras.layers.Conv2D(32, 3, activation='relu'),
-        tf.keras.layers.MaxPooling2D(),
-        tf.keras.layers.Conv2D(32, 3, activation='relu'),
-        tf.keras.layers.MaxPooling2D(),
-        tf.keras.layers.Conv2D(32, 3, activation='relu'),
-        tf.keras.layers.MaxPooling2D(),
-        tf.keras.layers.Flatten(),
-        tf.keras.layers.Dense(128, activation='relu'),
-        tf.keras.layers.Dense(num_classes)
+        # 卷积块1 (加入BN和Dropout)
+        layers.Conv2D(32, 3, padding='same', kernel_regularizer=conv_reg),
+        layers.BatchNormalization(),
+        layers.Activation('relu'),
+        layers.MaxPooling2D(),
+        layers.SpatialDropout2D(0.2),  # 空间Dropout更适合卷积层
+
+        # 卷积块2
+        layers.Conv2D(64, 3, padding='same', kernel_regularizer=conv_reg),
+        layers.BatchNormalization(),
+        layers.Activation('relu'),
+        layers.MaxPooling2D(),
+        layers.SpatialDropout2D(0.2),
+
+        # 卷积块3
+        layers.Conv2D(128, 3, padding='same', kernel_regularizer=conv_reg),
+        layers.BatchNormalization(),
+        layers.Activation('relu'),
+        layers.GlobalAveragePooling2D(),  # 替代Flatten减少参数量
+        layers.Dropout(0.3),
+
+        # 全连接层
+        layers.Dense(256, activation='relu', kernel_regularizer=dense_reg),
+        layers.BatchNormalization(),
+        layers.Dropout(0.5),  # 全连接层使用更高Dropout率
+
+        # 输出层
+        layers.Dense(num_classes, activation='softmax', kernel_regularizer=last_reg)
     ])
+
+    # 使用AdamW优化器（带权重衰减）
+    optimizer = tf.keras.optimizers.AdamW(
+        learning_rate=1e-3,
+        weight_decay=1e-5  # 与层内正则化互补
+    )
+
+    model.compile(
+        optimizer=optimizer,
+        loss='sparse_categorical_crossentropy',
+        metrics=['accuracy']
+    )
     return model
 
 
@@ -36,7 +76,7 @@ def compile_model(model):
 def train_model(model, train_data, val_data, epochs=10, batch_size=32):
     (x_train, y_train), (x_val, y_val) = train_data, val_data
     
-    # 转换为TensorFlow Dataset
+    # 转换为TensorFlow Dataset（可选但推荐）
     train_ds = tf.data.Dataset.from_tensor_slices((x_train, y_train))
     train_ds = train_ds.shuffle(10000).batch(batch_size)
     
