@@ -4,13 +4,11 @@ import matplotlib.pyplot as plt
 import random
 
 
-num_classes = 16
+num_classes = 17
 
 # 构建模型
 
-
-
-def build_model(input_shape=(28, 28, 1), num_classes=16):
+def build_model(input_shape=(28, 28, 1), num_classes=17):
     from tensorflow.keras import layers, regularizers
     # 分层差异化正则化配置
     conv_reg = regularizers.l2(1e-4)    # 卷积层较小正则化
@@ -48,10 +46,9 @@ def build_model(input_shape=(28, 28, 1), num_classes=16):
         layers.Dense(num_classes, activation='softmax', kernel_regularizer=last_reg)
     ])
 
-    # 使用AdamW优化器（带权重衰减）
-    optimizer = tf.keras.optimizers.AdamW(
-        learning_rate=1e-3,
-        weight_decay=1e-5  # 与层内正则化互补
+    # 使用Adam优化器
+    optimizer = tf.keras.optimizers.Adam(
+        learning_rate=1e-3
     )
 
     model.compile(
@@ -126,7 +123,8 @@ def visualize_results(images, predictions, class_names=None, num_results=9):
         12: '/',
         13: '*',
         14: '+',
-        15: '-'
+        15: '-',
+        16: '='
     }
     predictions = [label_mapping.get(pred, pred) for pred in predictions]
     plt.figure(figsize=(5, 5))

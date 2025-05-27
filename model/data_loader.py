@@ -62,7 +62,7 @@ def data_loading():
     label_train_mnist = np.array(label_train_mnist)
 
     # 加载自定义数据集
-    data_dir = 'model\data'
+    data_dir = 'data'
     batch_size = 32
     img_height = 28
     img_width = 28

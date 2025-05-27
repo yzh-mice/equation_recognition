@@ -68,7 +68,7 @@ class EquationRecognitionApp:
     def __init__(self, master):
         self.master = master
         master.title("智能算式处理系统")
-        master.geometry("1200x900")
+        master.geometry("800x600")
         
         # 初始化配置
         self.current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -153,40 +153,38 @@ class EquationRecognitionApp:
         ModeWindow(self.master, mode, self._process_image)
 
     def _process_image(self, img_path, mode, use_camera=False):
+        self._clear_output() 
         print(f"[Debug] 模式: {mode}, 使用摄像头: {use_camera}, 路径: {img_path}")
         """统一处理图片的核心方法"""
         try:
             if use_camera:
-                # 调用摄像头拍照逻辑
                 img_path = self._capture_image()
                 if not img_path:
                     raise ValueError("拍照未完成")
-            # 显示图片
             self._show_image(img_path)
-            
-            # 识别算式
             equations = self._recognize_equations(img_path)
-            
-            # 模式分支处理
-            if mode == "计算":
-                results = [f"{eq} = {calculate(eq)}" for eq in equations]
-                output = "\n".join(results)
-            elif mode == "批改":
-                results = []
-                for eq in equations:
-                    grade_result = grade_equation(eq)
-                    if grade_result["is_valid"]:
-                        status = "✓ 正确" if grade_result["is_correct"] else "✗ 错误"
-                        results.append(
-                            f"{eq}\n状态: {status}\n"
-                            f"正确答案: {grade_result['calculated']}\n"
-                            f"提交答案: {grade_result['user_answer']}\n"
-                        )
-                    else:
-                        results.append(f"{eq}\n错误: {grade_result['error']}\n")
-                output = "\n".join(results)
-            
-            # 显示结果
+
+            results = []
+            for idx, eq in enumerate(equations, 1):
+                try:
+                    if mode == "计算":
+                        result = f"{eq} \nresult: {calculate(eq)}"
+                    elif mode == "批改":
+                        grade_result = grade_equation(eq)
+                        if grade_result["is_valid"]:
+                            status = "✓ 正确" if grade_result["is_correct"] else "✗ 错误"
+                            result = (
+                                f"{eq}\n状态: {status}\n"
+                                f"正确答案: {grade_result['calculated']}\n"
+                                f"提交答案: {grade_result['user_answer']}\n"
+                            )
+                        else:
+                            result = f"{eq}\n错误: {grade_result['error']}\n"
+                    results.append(f"第{idx}个算式：\n{result}")
+                except Exception as e:
+                    results.append(f"第{idx}个算式：\n{eq}\n处理错误: {str(e)}\n")
+
+            output = "\n".join(results)
             self._append_output(output)
             self.status_var.set("处理完成")
 
@@ -238,7 +236,7 @@ class EquationRecognitionApp:
         """显示图片"""
         try:
             img = Image.open(img_path)
-            img.thumbnail((400, 300))
+            img.thumbnail((300,200))
             photo = ImageTk.PhotoImage(img)
             self.image_label.config(image=photo)
             self.image_label.image = photo
