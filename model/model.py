@@ -7,6 +7,8 @@ import random
 num_classes = 17
 
 # 构建模型
+import tensorflow as tf
+from tensorflow.keras import layers, regularizers
 
 def build_model(input_shape=(28, 28, 1), num_classes=17):
     from tensorflow.keras import layers, regularizers
@@ -163,4 +165,4 @@ if __name__ == "__main__":
     plot_training_history(history)
 
     # 保存模型
-    cnn_model.save('my_model')
+    cnn_model.save('my_model.keras')  # 保存为 Keras 格式

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 import tkinter as tk
 from tkinter import scrolledtext, messagebox, filedialog
-from keras.models import load_model
+from tensorflow.keras.models import load_model
 from pathlib import Path
 import os
 import subprocess
@@ -74,7 +74,7 @@ class EquationRecognitionApp:
         self.current_dir = os.path.dirname(os.path.abspath(__file__))
         self.camera_script = os.path.join(self.current_dir, "camera.py")
         BASE_DIR = Path(__file__).parent.parent.absolute()  # 获取项目根目录
-        self.model = load_model(BASE_DIR / "my_model")
+        self.model = load_model(BASE_DIR / "my_model.keras")
 
         
         # 创建界面组件
