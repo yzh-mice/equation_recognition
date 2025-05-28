@@ -227,7 +227,7 @@ class EquationRecognitionApp:
                 for expr_boxes in row:
                     saved_chars = process_and_save_chars(processed, expr_boxes)
                     equation = recognize_equation(self.model, saved_chars)
-                    equations.append(equation)
+                    equations.append(equation+" ")
             return equations
         except Exception as e:
             raise RuntimeError(f"识别失败: {str(e)}")
