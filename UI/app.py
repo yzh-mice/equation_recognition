@@ -74,7 +74,7 @@ class EquationRecognitionApp:
         self.current_dir = os.path.dirname(os.path.abspath(__file__))
         self.camera_script = os.path.join(self.current_dir, "camera.py")
         BASE_DIR = Path(__file__).parent.parent.absolute()  # 获取项目根目录
-        self.model = load_model(BASE_DIR / "my_model.keras")
+        self.model = load_model("my_model.keras")
 
         
         # 创建界面组件
@@ -158,7 +158,7 @@ class EquationRecognitionApp:
         """统一处理图片的核心方法"""
         try:
             if use_camera:
-                img_path = self._capture_image()
+                img_path = self._capture_image(camera_script=self.camera_script)
                 if not img_path:
                     raise ValueError("拍照未完成")
             self._show_image(img_path)
@@ -192,12 +192,12 @@ class EquationRecognitionApp:
             self._append_output(f"处理错误: {str(e)}\n")
             self.status_var.set(f"错误: {str(e)}")
 
-    def _capture_image(self):
+    def _capture_image(self, camera_script="camera.py"):
         """调用摄像头拍照并返回路径"""
         try:
             # 通过子进程调用camera.py并捕获输出
             result = subprocess.run(
-                [sys.executable, "camera.py"],
+                [sys.executable, camera_script],
                 capture_output=True,
                 text=True,
                 timeout=60
