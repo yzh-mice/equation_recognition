@@ -60,7 +60,7 @@ class CameraApp:
             return
 
         # 创建保存目录
-        self.save_dir = "./data/camera"
+        self.save_dir = "./history"
         os.makedirs(self.save_dir, exist_ok=True)
         self.update_frame()
 
@@ -198,6 +198,8 @@ class CameraApp:
                 self.exit_edit_mode()
             except Exception as e:
                 messagebox.showerror("保存失败", str(e))
+            print(str(save_path))
+            self.window.destroy()
 
     def cancel_edit(self):
         self.exit_edit_mode()
