@@ -2,37 +2,36 @@ import numpy as np
 import tensorflow as tf
 import matplotlib.pyplot as plt
 import random
-
+import tensorflow_addons as tfa
 
 # 归一化到 [0, 1] 并转换为灰度图像
 def normalize_and_grayscale(image, label):
     image = tf.image.rgb_to_grayscale(image)
-    return image / 255.0, label
+    image = image / 255.0
+    return image, label
 
-# 数据增强
-def augment_image(image, label):
-
-    # 转换为三通道以兼容后续操作
-    image =tf.repeat(image, 3, axis=-1)
-    
-    # 颜色空间增强
-    image = tf.image.random_brightness(image, max_delta=0.1)
-    image = tf.image.random_contrast(image, lower=0.8, upper=1.2)
-    
-    # 几何变换增强
-    # 随机旋转（±10度）
-    angle = tf.random.uniform([], -10.0, 10.0) * (np.pi/180)
-    image = tf.image.rot90(image, k=tf.cast(angle/(np.pi/2), tf.int32) % 4)
-    
-    # 随机裁剪（保留85-100%区域）
-    crop_size = tf.random.uniform([], 0.85, 1.0)
-    image = tf.image.central_crop(image, central_fraction=crop_size)
-    image = tf.image.resize(image, (28, 28))
-    
-    # 恢复单通道并确保数值范围
-    image = tf.image.rgb_to_grayscale(image)
-    image = tf.clip_by_value(image, 0.0, 1.0)
-    
+# 形态学膨胀操作，加粗线条
+def thicken_image(image, label):
+    # 反转颜色：黑字为1，白为0
+    image = 1.0 - image
+    image_shape = tf.shape(image)
+    image_rank = tf.rank(image)
+    def expand():
+        return tf.expand_dims(image, 0)
+    def no_expand():
+        return image
+    image = tf.cond(image_rank == 3, expand, no_expand)
+    image = tf.nn.pool(
+        input=image,
+        window_shape=[2, 2],
+        pooling_type='MAX',
+        strides=[1, 1],
+        padding='SAME'
+    )
+    # 去掉batch维
+    image = tf.cond(image_rank == 3, lambda: tf.squeeze(image, 0), lambda: image)
+    # 再反转回来：黑字为0，白为1
+    image = 1.0 - image
     return image, label
 
 # 打乱数据
@@ -42,24 +41,31 @@ def shuffle_data(images, labels):
     return images[indices], labels[indices]
 
 
-#加载模型需要的mnist数据集和自定义数据集
+def augment_image(image, label):
+    angle = tf.random.uniform([], minval=-0.1745, maxval=0.1745)
+    image = tfa.image.rotate(image, angle, fill_mode='constant', fill_value=1.0)
+    image = tf.image.random_brightness(image, max_delta=0.2)
+    image = tf.image.random_contrast(image, lower=0.8, upper=1.2)
+    # 随机决定是否加粗
+    do_thicken = tf.less(tf.random.uniform([], 0, 1.0), 0.1)  
+    image, label = tf.cond(
+        do_thicken,
+        lambda: thicken_image(image, label),
+        lambda: (image, label)
+    )
+    return image, label
+
+# 加载模型需要的mnist数据集和自定义数据集
 def data_loading():
     (image_train_mnist, label_train_mnist), (image_val_mnist, label_val_mnist) = tf.keras.datasets.mnist.load_data()
     
-    #将颜色反转，因为mnist数据集是黑底白字，而自定义数据集是白底黑字
+    # 将颜色反转，因为mnist数据集是黑底白字，而自定义数据集是白底黑字
     image_train_mnist = 255 - image_train_mnist
     image_val_mnist = 255 - image_val_mnist
 
     # 归一化并添加通道维度
-    image_train_mnist = (image_train_mnist / 255.0)[..., tf.newaxis]  # 形状 (60000, 28, 28, 1)
-    image_val_mnist = (image_val_mnist / 255.0)[..., tf.newaxis]      # 形状 (10000, 28, 28, 1)
-
-    # mnist数据增强
-    image_train_mnist = tf.data.Dataset.from_tensor_slices((image_train_mnist, label_train_mnist))
-    image_train_mnist = image_train_mnist.map(augment_image)
-    image_train_mnist, label_train_mnist = zip(*list(image_train_mnist.as_numpy_iterator()))
-    image_train_mnist = np.array(image_train_mnist)
-    label_train_mnist = np.array(label_train_mnist)
+    image_train_mnist = (image_train_mnist / 255.0)[..., tf.newaxis]  # (60000, 28, 28, 1)
+    image_val_mnist = (image_val_mnist / 255.0)[..., tf.newaxis]      # (10000, 28, 28, 1)
 
     # 加载自定义数据集
     data_dir = 'data'
@@ -89,10 +95,10 @@ def data_loading():
     my_train_dataset = my_train_dataset.map(normalize_and_grayscale)
     my_val_dataset = my_val_dataset.map(normalize_and_grayscale)
 
-    # 对自定义训练集进行数据增强
+    # 对训练集应用数据增强
     my_train_dataset = my_train_dataset.map(augment_image)
 
-    # 转换为 NumPy 数组（修复：收集所有批次）
+    # 转换为 NumPy 数组
     image_my_train, label_my_train = [], []
     for images, labels in my_train_dataset:
         image_my_train.append(images.numpy())
@@ -115,8 +121,6 @@ def data_loading():
     label_train_combined = np.concatenate([label_train_mnist, label_my_train], axis=0)
     image_val_combined = np.concatenate([image_val_mnist, image_my_val], axis=0)
     label_val_combined = np.concatenate([label_val_mnist, label_my_val], axis=0)
-
-
 
     # 打乱数据
     image_train_combined, label_train_combined = shuffle_data(image_train_combined, label_train_combined)
@@ -148,4 +152,6 @@ if __name__ == '__main__':
     print(train_images.shape, train_labels.shape)
     print(val_images.shape, val_labels.shape)
     visualize_samples(val_images, val_labels, num_samples=9)
+    visualize_samples(train_images, train_labels, num_samples=9)
+    visualize_samples(train_images, train_labels, num_samples=9)
     visualize_samples(train_images, train_labels, num_samples=9)

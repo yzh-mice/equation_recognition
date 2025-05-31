@@ -16,6 +16,7 @@ from image_processing.image_processor import preprocess_image, load_image
 from image_processing.char_processor import process_and_save_chars, recognize_equation
 from calculator.calculator import calculate
 from calculator.corrector import grade_equation  # 新增批改模块
+from calculator.solver import solve_equation, solve_equation_system  # 顶部导入
 
 class ModeWindow(tk.Toplevel):
     """模式选择子窗口"""
@@ -225,7 +226,7 @@ class EquationRecognitionApp:
         self.current_dir = os.path.dirname(os.path.abspath(__file__))
         self.camera_script = os.path.join(self.current_dir, "camera.py")
         BASE_DIR = Path(__file__).parent.parent.absolute()  # 获取项目根目录
-        self.model = load_model("my_model.keras")
+        self.model = load_model("my_model")
 
         
         # 创建界面组件
@@ -267,6 +268,18 @@ class EquationRecognitionApp:
             fg="white"
         )
         grade_btn.pack(side=tk.LEFT, padx=20)
+
+        # 方程模式按钮
+        equation_btn = tk.Button(
+            mode_frame,
+            text="方程模式",
+            command=lambda: self._show_mode_window("方程"),
+            width=20,
+            height=3,
+            bg="#99CC00",
+            fg="white"
+        )
+        equation_btn.pack(side=tk.LEFT, padx=20)
 
         # 拍摄历史
         photo_mgmt_btn = tk.Button(
@@ -329,8 +342,6 @@ class EquationRecognitionApp:
 
     def _process_image(self, img_path, mode, use_camera=False):
         self._clear_output() 
-
-        """统一处理图片的核心方法"""
         try:
             if use_camera:
                 img_path = self._capture_image(camera_script=self.camera_script)
@@ -339,30 +350,40 @@ class EquationRecognitionApp:
             self._show_image(img_path)
             equations = self._recognize_equations(img_path)
 
-            results = []
-            for idx, eq in enumerate(equations, 1):
-                try:
-                    if mode == "计算":
-                        result = f"{eq} \nresult: {calculate(eq)}"
-                    elif mode == "批改":
-                        grade_result = grade_equation(eq)
-                        if grade_result["is_valid"]:
-                            status = "✓ 正确" if grade_result["is_correct"] else "✗ 错误"
-                            result = (
-                                f"{eq}\n状态: {status}\n"
-                                f"正确答案: {grade_result['calculated']}\n"
-                                f"提交答案: {grade_result['user_answer']}\n"
-                            )
-                        else:
-                            result = f"{eq}\n错误: {grade_result['error']}\n"
-                    results.append(f"第{idx}个算式：\n{result}")
-                except Exception as e:
-                    results.append(f"第{idx}个算式：\n{eq}\n处理错误: {str(e)}\n")
-
-            output = "\n".join(results)
-            self._append_output(output)
+            if mode == "方程":
+                # 仅用于显示，把*替换为x
+                display_equations = [eq.replace('*', 'x') for eq in equations]
+                self._append_output(f"识别到的方程：\n" + "\n".join(display_equations) + "\n")
+                if len(equations) > 1:
+                    solution = solve_equation_system(equations)
+                    result = f"解: {solution}\n"
+                else:
+                    solution = solve_equation(equations[0])
+                    result = f"解: {solution}\n"
+                self._append_output(result)
+            else:
+                results = []
+                for idx, eq in enumerate(equations, 1):
+                    try:
+                        if mode == "计算":
+                            result = f"{eq} \nresult: {calculate(eq)}"
+                        elif mode == "批改":
+                            grade_result = grade_equation(eq)
+                            if grade_result["is_valid"]:
+                                status = "✓ 正确" if grade_result["is_correct"] else "✗ 错误"
+                                result = (
+                                    f"{eq}\n状态: {status}\n"
+                                    f"正确答案: {grade_result['calculated']}\n"
+                                    f"提交答案: {grade_result['user_answer']}\n"
+                                )
+                            else:
+                                result = f"{eq}\n错误: {grade_result['error']}\n"
+                        results.append(result)
+                    except Exception as e:
+                        results.append(f"{eq}\n处理错误: {str(e)}\n")
+                output = "\n".join(results)
+                self._append_output(output)
             self.status_var.set("处理完成")
-
         except Exception as e:
             self._append_output(f"处理错误: {str(e)}\n")
             self.status_var.set(f"错误: {str(e)}")

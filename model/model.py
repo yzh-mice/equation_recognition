@@ -2,16 +2,9 @@ import tensorflow as tf
 from data_loader import data_loading
 import matplotlib.pyplot as plt
 import random
-
-
-num_classes = 17
-
-# 构建模型
-import tensorflow as tf
 from tensorflow.keras import layers, regularizers
 
-def build_model(input_shape=(28, 28, 1), num_classes=17):
-    from tensorflow.keras import layers, regularizers
+def build_model(input_shape=(28, 28, 1), num_classes=19):
     # 分层差异化正则化配置
     conv_reg = regularizers.l2(1e-4)    # 卷积层较小正则化
     dense_reg = regularizers.l2(1e-3)   # 全连接层较强正则化
@@ -126,7 +119,9 @@ def visualize_results(images, predictions, class_names=None, num_results=9):
         13: '*',
         14: '+',
         15: '-',
-        16: '='
+        16: '=',
+        17:'y',
+        18: 'z'
     }
     predictions = [label_mapping.get(pred, pred) for pred in predictions]
     plt.figure(figsize=(5, 5))
@@ -165,4 +160,4 @@ if __name__ == "__main__":
     plot_training_history(history)
 
     # 保存模型
-    cnn_model.save('my_model.keras')  # 保存为 Keras 格式
+    cnn_model.save('my_model')  # 保存为 Keras 格式
