@@ -468,9 +468,9 @@ def postprocess_equation(equation: str) -> str:
     right_count = equation.count(')')
 
     # 若有z无等号，则将最后一个z替换为等号
-    pos = equation.refind('z')
-    if pos != -1 and equation.refind('=') == -1:
-        equation[pos] = '='
+    pos = equation.rfind('z')
+    if pos != -1 and equation.rfind('=') == -1:
+        equation = equation[:pos] + '=' + equation[pos+1:]
 
 
     # 如果左右括号数量相等，直接返回
