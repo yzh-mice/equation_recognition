@@ -50,7 +50,7 @@ def process_and_save_chars(
     for idx, (x, y, w, h) in enumerate(char_boxes):
         # 先提取字符图像
         char_img = binary_image[y:y + h, x:x + w]
-
+        expand = max(1, int(max(w, h) / 10))
         # 在字符图像四周做padding扩展
         char_img = cv2.copyMakeBorder(
             char_img,
@@ -65,12 +65,48 @@ def process_and_save_chars(
         for sub_char in split_imgs:
             if sub_char.shape[0] < 3 or sub_char.shape[1] < 3:
                 continue
-            resized = cv2.resize(sub_char, output_size, interpolation=cv2.INTER_AREA)
-            resized = 255 - resized  # 反转颜色（黑底白字）
-            resized = resized / 255.0  # 归一化到 [0, 1]
-            resized = np.expand_dims(resized, axis=0)
-            resized = np.expand_dims(resized, axis=-1)
-            all_chars.append(resized)
+
+            # 获取原始宽高
+            h, w = sub_char.shape[:2]
+            # 计算缩放比例，保持长宽比
+            scale = min(output_size[0] / h, output_size[1] / w)
+            new_h = int(h * scale)
+            new_w = int(w * scale)
+    
+            # 按比例缩放
+            resized = cv2.resize(sub_char, (new_w, new_h), interpolation=cv2.INTER_AREA)
+    
+            # 计算边界填充（补白）
+            delta_w = output_size[1] - new_w
+            delta_h = output_size[0] - new_h
+            top = delta_h // 2
+            bottom = delta_h - top
+            left = delta_w // 2
+            right = delta_w - left
+    
+            # 填充矩阵
+            padded = cv2.copyMakeBorder(
+                resized,
+                top=top,
+                bottom=bottom,
+                left=left,
+                right=right,
+                borderType=cv2.BORDER_CONSTANT,
+                value=0  # 黑色背景
+            )
+    
+            # 反色
+            padded = 255 - padded
+    
+            # 归一化
+            normalized = padded / 255.0
+    
+            # 调整成模型输入格式
+            normalized = np.expand_dims(normalized, axis=0)
+            normalized = np.expand_dims(normalized, axis=-1)
+    
+            # 添加到列表
+            all_chars.append(normalized)
 
     return all_chars
 
