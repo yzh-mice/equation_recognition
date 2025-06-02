@@ -14,8 +14,8 @@ def load_image(image_path: str) -> np.ndarray:
 def preprocess_image(
     image: np.ndarray,
     blur_kernel: Tuple[int, int] = (3, 3),
-    block_size: int = 9,
-    c_value: int = 5,
+    block_size: int = 7,
+    c_value: int = 3,
     gaussian_blur: bool = True,
     blur_size: Tuple[int, int] = (9, 9)
 ) -> np.ndarray:
