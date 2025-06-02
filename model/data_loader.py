@@ -47,7 +47,7 @@ def augment_image(image, label):
     image = tf.image.random_brightness(image, max_delta=0.2)
     image = tf.image.random_contrast(image, lower=0.8, upper=1.2)
     # 随机决定是否加粗
-    do_thicken = tf.less(tf.random.uniform([], 0, 1.0), 0.1)  
+    do_thicken = tf.less(tf.random.uniform([], 0, 1.0), 0.5)  
     image, label = tf.cond(
         do_thicken,
         lambda: thicken_image(image, label),

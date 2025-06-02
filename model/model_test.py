@@ -23,3 +23,10 @@ if __name__ == "__main__":
 
     # 可视化部分验证集结果
     visualize_results(x_val, y_val, num_results=9)
+    visualize_results(x_train, y_train, num_results=9)
+    visualize_results(x_train, y_train, num_results=9)
+    visualize_results(x_train, y_train, num_results=9)
+    visualize_results(x_train, y_train, num_results=9)
+    visualize_results(x_train, y_train, num_results=9)
+    visualize_results(x_train, y_train, num_results=9)
+

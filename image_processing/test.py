@@ -1,5 +1,6 @@
 import sys
 import os
+import matplotlib.pyplot as plt
 
 # 获取项目根目录
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -19,11 +20,17 @@ from image_processing.char_processor import process_and_save_chars
 if __name__ == "__main__":
     try:
         # 1. 加载图像
-        image_path = r"D:\USTC\CS2025\equation-recognition\20250503093704.jpg"
+        image_path = r"D:\USTC\CS2025\equation-recognition\test_image\test_image\test1\49.png"
         img = load_image(image_path)
 
         # 2. 预处理
         processed = preprocess_image(img)
+
+        # 显示预处理后的图像
+        plt.figure("Processed Image")
+        plt.imshow(processed, cmap='gray')
+        plt.axis('off')
+        plt.show()
 
         # 3. 字符检测并分组
         grouped_expressions = detect_characters(processed)
@@ -34,6 +41,8 @@ if __name__ == "__main__":
             for expr_idx, expr_boxes in enumerate(row):
                 print(f"  Expression {expr_idx + 1}:")
                 saved_chars = process_and_save_chars(processed, expr_boxes)
+
+                
                 visualize_results(img, expr_boxes, saved_chars)
 
     except ValueError as ve:

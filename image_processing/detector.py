@@ -45,9 +45,9 @@ def merge_horizontal_overlap(
 
 def detect_characters(
     binary_image: np.ndarray,
-    min_area: int = 400,
+    min_area: int = 20,
     aspect_ratio_range: Tuple[float, float] = (0.1, 20.0),
-    row_overlap_ratio: float = 0.1,      # 行合并垂直重叠阈值
+    row_overlap_ratio: float = 0.05,      # 行合并垂直重叠阈值
     char_merge_threshold: float = 0.3    # 字符合并水平阈值
 ) -> List[List[List[Tuple[int, int, int, int]]]]:
     """
