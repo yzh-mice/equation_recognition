@@ -227,7 +227,7 @@ class EquationRecognitionApp:
         self.current_dir = os.path.dirname(os.path.abspath(__file__))
         self.camera_script = os.path.join(self.current_dir, "camera.py")
         BASE_DIR = Path(__file__).parent.parent.absolute()  # 获取项目根目录
-        self.model = load_model("my_model")
+        self.model = load_model("my_model.keras")
 
         
         # 创建界面组件
