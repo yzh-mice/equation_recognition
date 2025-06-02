@@ -110,7 +110,7 @@ def process_and_save_chars(
 
     return all_chars
 
-def recognize_equation(model, saved_chars):
+def recognize_equation(model, saved_chars, mode):
     """
     识别等式中的字符，返回完整的数学表达式（支持批量预测）
     :param model: 训练好的字符识别模型
@@ -138,6 +138,11 @@ def recognize_equation(model, saved_chars):
     # 解析预测结果
     equation = ""
     for prediction in predictions:
+
+        if mode != "方程":# 如果不是方程模式，不识别为未知数
+            prediction[17] = 0
+            prediction[18] = 0
+
         predicted_class = np.argmax(prediction)  # 获取概率最大的类别编号
         predicted_char = LABEL_MAPPING.get(predicted_class, '?')  # 映射类别编号到字符
         equation += predicted_char
