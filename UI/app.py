@@ -349,7 +349,7 @@ class EquationRecognitionApp:
                 if not img_path:
                     raise ValueError("拍照未完成")
             self._show_image(img_path)
-            equations = self._recognize_equations(img_path)
+            equations = self._recognize_equations(img_path, mode)
 
             if mode == "方程":
                 # 仅用于显示，把*替换为x
@@ -412,7 +412,7 @@ class EquationRecognitionApp:
             self._append_output("拍照超时，请检查摄像头权限\n")
             return None
 
-    def _recognize_equations(self, img_path):
+    def _recognize_equations(self, img_path, mode):
         """识别图片中的算式"""
         try:
             image = load_image(img_path)
@@ -426,7 +426,7 @@ class EquationRecognitionApp:
                     if len(expr_boxes) <= 1:
                         continue
                     saved_chars = process_and_save_chars(processed, expr_boxes)
-                    equation = recognize_equation(self.model, saved_chars)
+                    equation = recognize_equation(self.model, saved_chars, mode)
                     equation = postprocess_equation(equation)
                     equations.append(equation + " ")
             return equations
@@ -466,6 +466,12 @@ def postprocess_equation(equation: str) -> str:
     # 统计左右括号数量
     left_count = equation.count('(')
     right_count = equation.count(')')
+
+    # 若有z无等号，则将最后一个z替换为等号
+    pos = equation.refind('z')
+    if pos != -1 and equation.refind('=') == -1:
+        equation[pos] = '='
+
 
     # 如果左右括号数量相等，直接返回
     if left_count == right_count:
