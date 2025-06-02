@@ -459,16 +459,34 @@ class EquationRecognitionApp:
         self.output_area.configure(state='disabled')
 
 def postprocess_equation(equation: str) -> str:
-    # 数字右边的左括号识别为1：如 31( → 311
+    # 先修正数字夹着的括号
     equation = re.sub(r'(\d)\(', r'\g<1>1', equation)
-    # 数字左边的右括号识别为1：如 )31 → 131
     equation = re.sub(r'\)(\d)', r'1\g<1>', equation)
-    # 等号左边所有左括号识别为1，右边所有右括号识别为1
-    if '=' in equation:
-        left, right = equation.split('=', 1)
-        left = left.replace('(', '1')
-        right = right.replace(')', '1')
-        equation = left + '=' + right
+
+    # 统计左右括号数量
+    left_count = equation.count('(')
+    right_count = equation.count(')')
+
+    # 如果左右括号数量相等，直接返回
+    if left_count == right_count:
+        return equation
+
+    # 括号数量不等时，替换多余的括号为1
+    if left_count > right_count:
+        # 多余的左括号，优先替换数字右边的左括号
+        diff = left_count - right_count
+        # 替换数字右边的左括号
+        equation, n = re.subn(r'(\d)\(', r'\g<1>1', equation, count=diff)
+        # 如果还没替完，再替换剩下的左括号
+        if n < diff:
+            equation = equation.replace('(', '1', diff - n)
+    elif right_count > left_count:
+        # 多余的右括号，优先替换数字左边的右括号
+        diff = right_count - left_count
+        equation, n = re.subn(r'\)(\d)', r'1\g<1>', equation, count=diff)
+        # 如果还没替完，再替换剩下的右括号
+        if n < diff:
+            equation = equation.replace(')', '1', diff - n)
     return equation
 
 if __name__ == "__main__":
