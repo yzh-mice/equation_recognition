@@ -3,6 +3,7 @@ import numpy as np
 from typing import Tuple, List
 import matplotlib.pyplot as plt
 
+
 def load_image(image_path: str) -> np.ndarray:
     """加载图像并转换为RGB格式"""
     image = cv2.imread(image_path)
@@ -13,10 +14,10 @@ def load_image(image_path: str) -> np.ndarray:
 def preprocess_image(
     image: np.ndarray,
     blur_kernel: Tuple[int, int] = (3, 3),
-    block_size: int = 11,
-    c_value: int = 2,
+    block_size: int = 9,
+    c_value: int = 5,
     gaussian_blur: bool = True,
-    blur_size: Tuple[int, int] = (27, 27)
+    blur_size: Tuple[int, int] = (9, 9)
 ) -> np.ndarray:
     # 灰度化（高斯模糊，虽然不清楚是什么但是很重要）
     gray = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
@@ -37,4 +38,6 @@ def preprocess_image(
     cleaned = cv2.morphologyEx(thresh, cv2.MORPH_CLOSE, kernel)
 
     return cleaned
+
+
 

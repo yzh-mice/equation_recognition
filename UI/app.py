@@ -9,6 +9,7 @@ import threading
 import sys
 from PIL import Image, ImageTk
 import glob
+import re
 
 # 导入核心模块
 from image_processing.detector import detect_characters
@@ -288,7 +289,7 @@ class EquationRecognitionApp:
         command=self._photo_management,
         width=20,
         height=3,
-        bg="#00FFCC",  # 言起万人和
+        bg="#00FFCC", 
         fg="white"
         )
         photo_mgmt_btn.pack(side=tk.LEFT, padx=20)
@@ -421,9 +422,13 @@ class EquationRecognitionApp:
             equations = []
             for row in grouped:
                 for expr_boxes in row:
+                    # 忽略单个字符的表达式
+                    if len(expr_boxes) <= 1:
+                        continue
                     saved_chars = process_and_save_chars(processed, expr_boxes)
                     equation = recognize_equation(self.model, saved_chars)
-                    equations.append(equation+" ")
+                    equation = postprocess_equation(equation)
+                    equations.append(equation + " ")
             return equations
         except Exception as e:
             raise RuntimeError(f"识别失败: {str(e)}")
@@ -452,6 +457,19 @@ class EquationRecognitionApp:
         self.output_area.configure(state='normal')
         self.output_area.delete(1.0, tk.END)
         self.output_area.configure(state='disabled')
+
+def postprocess_equation(equation: str) -> str:
+    # 数字右边的左括号识别为1：如 31( → 311
+    equation = re.sub(r'(\d)\(', r'\g<1>1', equation)
+    # 数字左边的右括号识别为1：如 )31 → 131
+    equation = re.sub(r'\)(\d)', r'1\g<1>', equation)
+    # 等号左边所有左括号识别为1，右边所有右括号识别为1
+    if '=' in equation:
+        left, right = equation.split('=', 1)
+        left = left.replace('(', '1')
+        right = right.replace(')', '1')
+        equation = left + '=' + right
+    return equation
 
 if __name__ == "__main__":
     root = tk.Tk()
