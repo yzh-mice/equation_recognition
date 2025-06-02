@@ -2,7 +2,6 @@ import numpy as np
 import tensorflow as tf
 import matplotlib.pyplot as plt
 import random
-import tensorflow_addons as tfa
 
 # 归一化到 [0, 1] 并转换为灰度图像
 def normalize_and_grayscale(image, label):
@@ -40,10 +39,52 @@ def shuffle_data(images, labels):
     np.random.shuffle(indices)
     return images[indices], labels[indices]
 
+def rotate_image(image, angle_rad, fill_value=1.0):
+    """
+    使用tf.raw_ops.ImageProjectiveTransformV3实现图片旋转。
+    """
+    is_single_image = False
+    if tf.rank(image) == 3:
+        image = tf.expand_dims(image, axis=0)
+        is_single_image = True
+
+    height = tf.shape(image)[1]
+    width = tf.shape(image)[2]
+
+    cos_a = tf.cos(angle_rad)
+    sin_a = tf.sin(angle_rad)
+
+    center_x = tf.cast(width, tf.float32) / 2
+    center_y = tf.cast(height, tf.float32) / 2
+
+    # 逆变换参数
+    a0 = cos_a
+    a1 = sin_a
+    a2 = (1 - cos_a) * center_x - sin_a * center_y
+    a3 = -sin_a
+    a4 = cos_a
+    a5 = sin_a * center_x + (1 - cos_a) * center_y
+
+    # 转换参数，完整8个参数，包括两个后续的0
+    transforms = tf.stack([a0, a1, a2, a3, a4, a5, 0.0, 0.0])
+    transforms = tf.reshape(transforms, [1,8])  # 形状为 [1,8]
+
+    # 使用tf.raw_ops.ImageProjectiveTransformV3
+    output = tf.raw_ops.ImageProjectiveTransformV3(
+        images=image,
+        transforms=transforms,
+        output_shape=[height, width],
+        fill_value=float(fill_value),
+        interpolation='BILINEAR'  # 或 'NEAREST'
+    )
+
+    if is_single_image:
+        output = tf.squeeze(output, axis=0)
+    return output
 
 def augment_image(image, label):
     angle = tf.random.uniform([], minval=-0.1745, maxval=0.1745)
-    image = tfa.image.rotate(image, angle, fill_mode='constant', fill_value=1.0)
+    image = rotate_image(image, angle, fill_value=1.0)
     image = tf.image.random_brightness(image, max_delta=0.2)
     image = tf.image.random_contrast(image, lower=0.8, upper=1.2)
     # 随机决定是否加粗
@@ -68,7 +109,7 @@ def data_loading():
     image_val_mnist = (image_val_mnist / 255.0)[..., tf.newaxis]      # (10000, 28, 28, 1)
 
     # 加载自定义数据集
-    data_dir = 'data'
+    data_dir = 'equation-recognition\equation_recognition\data'
     batch_size = 32
     img_height = 28
     img_width = 28
