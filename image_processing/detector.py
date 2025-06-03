@@ -45,7 +45,7 @@ def merge_horizontal_overlap(
 
 def detect_characters(
     binary_image: np.ndarray,
-    min_area: int = 20,
+    min_area: int = 15,
     aspect_ratio_range: Tuple[float, float] = (0.1, 20.0),
     row_overlap_ratio: float = 0.05,      # 行合并垂直重叠阈值
     char_merge_threshold: float = 0.3    # 字符合并水平阈值
@@ -80,7 +80,32 @@ def detect_characters(
                 break
         if not found:
             rows.append([box])
+# -------- 合并孤立小框到上方最近行 --------
+    all_boxes = [box for row in rows for box in row]
+    if all_boxes:
+        avg_height = np.mean([b[3] for b in all_boxes])
+        min_height_ratio = 0.5
+        max_vertical_gap = avg_height * 0.5  # 放宽纵向距离
 
+        for row_idx in range(1, len(rows)):
+            to_remove = []
+            for box in rows[row_idx]:
+                # 只处理小框（点）
+                if box[3] < avg_height * min_height_ratio:
+                    box_cx = box[0] + box[2] // 2
+                    # 在上方行中查找最近的字符
+                    for prev_box in rows[row_idx-1]:
+                        # 横向中心在上方字符左右边界内，且纵向距离在阈值内
+                        if (prev_box[0] <= box_cx <= prev_box[0]+prev_box[2]) and \
+                        (0 < box[1] - (prev_box[1]+prev_box[3]) < max_vertical_gap):
+                            rows[row_idx-1].append(box)
+                            to_remove.append(box)
+                            break
+            # 从当前行中移除已合并的小框
+            for box in to_remove:
+                rows[row_idx].remove(box)
+
+# -------- 合并结束 --------
     # 每行内水平合并
     merged_rows = []
     for row in rows:
