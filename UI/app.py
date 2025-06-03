@@ -10,6 +10,7 @@ import sys
 from PIL import Image, ImageTk
 import glob
 import re
+import numpy as np
 
 # 导入核心模块
 from image_processing.detector import detect_characters
@@ -18,6 +19,17 @@ from image_processing.char_processor import process_and_save_chars, recognize_eq
 from calculator.calculator import calculate
 from calculator.corrector import grade_equation  # 新增批改模块
 from calculator.solver import solve_equation, solve_equation_system  # 顶部导入
+
+# 19类
+class_names_list_19 = [
+    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
+    ')', '(', '/', '*', '+', '-', '=', 'y', 'z'
+]
+# 17类（不含y、z）
+class_names_list_17 = [
+    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
+    ')', '(', '/', '*', '+', '-', '='
+]
 
 class ModeWindow(tk.Toplevel):
     """模式选择子窗口"""
@@ -227,9 +239,11 @@ class EquationRecognitionApp:
         self.current_dir = os.path.dirname(os.path.abspath(__file__))
         self.camera_script = os.path.join(self.current_dir, "camera.py")
         BASE_DIR = Path(__file__).parent.parent.absolute()  # 获取项目根目录
-        self.model = load_model("my_model.keras")
 
-        
+        # 加载两个模型
+        self.model_equation = load_model("my_model.keras")                # 方程模式
+        self.model_pattern = load_model("my_model_no_17_18.keras")        # 计算/批改模式
+
         # 创建界面组件
         self._create_widgets()
         
@@ -419,15 +433,22 @@ class EquationRecognitionApp:
             processed = preprocess_image(image)
             grouped = detect_characters(processed)
             
+            # 根据模式选择模型
+            if mode == "方程":
+                model = self.model_equation
+                class_names = class_names_list_19
+            else:
+                model = self.model_pattern
+                class_names = class_names_list_17
+
             equations = []
             for row in grouped:
                 for expr_boxes in row:
-                    # 忽略单个字符的表达式
                     if len(expr_boxes) <= 1:
                         continue
                     saved_chars = process_and_save_chars(processed, expr_boxes)
-                    equation = recognize_equation(self.model, saved_chars, mode)
-                    equation = postprocess_equation(equation)
+                    equation = recognize_equation(model, saved_chars, mode, class_names)
+                    equation = postprocess_equation(equation, mode)
                     equations.append(equation + " ")
             return equations
         except Exception as e:
@@ -458,10 +479,16 @@ class EquationRecognitionApp:
         self.output_area.delete(1.0, tk.END)
         self.output_area.configure(state='disabled')
 
-def postprocess_equation(equation: str) -> str:
+def postprocess_equation(equation: str, mode: str = None) -> str:
     # 先修正数字夹着的括号
     equation = re.sub(r'(\d)\(', r'\g<1>1', equation)
     equation = re.sub(r'\)(\d)', r'1\g<1>', equation)
+
+    # 批改模式下，若没有等号，将最后一个除号替换为等号
+    if mode == "批改" and '=' not in equation:
+        pos = equation.rfind('/')
+        if pos != -1:
+            equation = equation[:pos] + '=' + equation[pos+1:]
 
     # 统计左右括号数量
     left_count = equation.count('(')
@@ -472,25 +499,19 @@ def postprocess_equation(equation: str) -> str:
     if pos != -1 and equation.rfind('=') == -1:
         equation = equation[:pos] + '=' + equation[pos+1:]
 
-
     # 如果左右括号数量相等，直接返回
     if left_count == right_count:
         return equation
 
     # 括号数量不等时，替换多余的括号为1
     if left_count > right_count:
-        # 多余的左括号，优先替换数字右边的左括号
         diff = left_count - right_count
-        # 替换数字右边的左括号
         equation, n = re.subn(r'(\d)\(', r'\g<1>1', equation, count=diff)
-        # 如果还没替完，再替换剩下的左括号
         if n < diff:
             equation = equation.replace('(', '1', diff - n)
     elif right_count > left_count:
-        # 多余的右括号，优先替换数字左边的右括号
         diff = right_count - left_count
         equation, n = re.subn(r'\)(\d)', r'1\g<1>', equation, count=diff)
-        # 如果还没替完，再替换剩下的右括号
         if n < diff:
             equation = equation.replace(')', '1', diff - n)
     return equation

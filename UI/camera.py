@@ -53,7 +53,7 @@ class CameraApp:
 
     def setup_camera(self):
         # 初始化摄像头
-        self.cap = cv2.VideoCapture(0)
+        self.cap = cv2.VideoCapture(1)
         if not self.cap.isOpened():
             messagebox.showerror("错误", "无法打开摄像头")
             self.window.destroy()
