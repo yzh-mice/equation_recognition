@@ -6,7 +6,6 @@ import matplotlib.pyplot as plt
 import random
 from data_loader import data_loading
 
-num_classes = 19 # (0-9数字 + 7个运算符 + yz)
 
 # 定义字符映射，用于可视化
 class_names_map = {
@@ -22,7 +21,7 @@ class_names_map = {
     17: 'y',
     18: 'z'
 }
-class_names_list = [class_names_map[i] for i in range(num_classes)]
+class_names_list = [class_names_map[i] for i in range(16)]
 
 
 # 构建并编译模型
@@ -174,8 +173,7 @@ if __name__ == "__main__":
     
     # 构建并编译模型
     print("\n--- Building and Compiling Model ---")
-    cnn_model = build_and_compile_model(input_shape=input_shape, num_classes=num_classes)
-    # cnn_model.summary()
+    cnn_model = build_and_compile_model(input_shape=input_shape, num_classes=19)
 
     # 训练模型
     history = train_model(cnn_model, 
@@ -193,23 +191,35 @@ if __name__ == "__main__":
     # 绘制训练历史
     plot_training_history(history)
 
-    # 使用模型预测并可视化
-    print("\n--- Visualizing Predictions ---")
-    # cnn_model.predict 返回的是每个类别的概率
-    predictions_proba = cnn_model.predict(x_val)
-    # tf.argmax 找到概率最大的类别索引
-    predictions_classes = tf.argmax(predictions_proba, axis=1).numpy()
-
-  # 可视化部分正确识别的样本 (默认行为)
-    print("\n--- Visualizing Random Samples (including correct/incorrect) ---")
-    visualize_results(x_val, y_val, predictions_classes, class_names=class_names_list, num_results=9, show_errors_only=False)
-
-    # 可视化错误识别的样本
-    print("\n--- Visualizing Misclassified Samples ---")
-    visualize_results(x_val, y_val, predictions_classes, class_names=class_names_list, num_results=9, show_errors_only=True)
+    
 
 
     # 保存模型
     print("\n--- Saving Model ---")
     cnn_model.save('my_model.keras') # 保存为 Keras 格式
     print("Model saved to 'my_model.keras'")
+
+        # 过滤掉标签为17、18的样本
+    mask_train = np.logical_and(y_train != 17, y_train != 18)
+    x_train_no_17_18 = x_train[mask_train]
+    y_train_no_17_18 = y_train[mask_train]
+
+    mask_val = np.logical_and(y_val != 17, y_val != 18)
+    x_val_no_17_18 = x_val[mask_val]
+    y_val_no_17_18 = y_val[mask_val]
+
+    # 构建并编译模型（类别数为17）
+    print("\n--- Building and Compiling Model (no 17/18) ---")
+    cnn_model_no_17_18 = build_and_compile_model(input_shape=input_shape, num_classes=17)
+
+    # 训练模型
+    history_no_17_18 = train_model(
+        cnn_model_no_17_18,
+        train_data=(x_train_no_17_18, y_train_no_17_18),
+        val_data=(x_val_no_17_18, y_val_no_17_18),
+        epochs=6,
+        batch_size=32
+    )
+
+    # 保存模型
+    cnn_model_no_17_18.save('my_model_no_17_18.keras')
