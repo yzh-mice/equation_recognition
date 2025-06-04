@@ -71,7 +71,7 @@ def build_and_compile_model(input_shape=(28, 28, 1), num_classes=19):
     return model
 
 # 训练模型
-def train_model(model, train_data, val_data, epochs=6, batch_size=32):
+def train_model(model, train_data, val_data, epochs=10, batch_size=32):
     (x_train, y_train), (x_val, y_val) = train_data, val_data
     
     # 转换为TensorFlow Dataset，并进行预处理
@@ -179,7 +179,7 @@ if __name__ == "__main__":
     history = train_model(cnn_model, 
                          train_data=(x_train, y_train),
                          val_data=(x_val, y_val),
-                         epochs=6, 
+                         epochs=10, 
                          batch_size=32) 
 
     # 评估模型
@@ -217,7 +217,7 @@ if __name__ == "__main__":
         cnn_model_no_17_18,
         train_data=(x_train_no_17_18, y_train_no_17_18),
         val_data=(x_val_no_17_18, y_val_no_17_18),
-        epochs=6,
+        epochs=10,
         batch_size=32
     )
 

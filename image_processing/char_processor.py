@@ -41,59 +41,56 @@ def process_and_save_chars(
     char_boxes: List[Tuple[int, int, int, int]],
     output_size: Tuple[int, int] = (28, 28),
     output_dir: str = "chars",
-    expand: int = 5
+    expand: int =5
 ) -> List[np.ndarray]:
     all_chars = []
 
     h_img, w_img = binary_image.shape
 
     for idx, (x, y, w, h) in enumerate(char_boxes):
-        # 先提取字符图像
-        char_img = binary_image[y:y + h, x:x + w]
-        expand = max(1, int(max(w, h) / 10))
-        # 在字符图像四周做padding扩展
-        char_img = cv2.copyMakeBorder(
-            char_img,
-            top=expand, bottom=expand, left=expand, right=expand,
-            borderType=cv2.BORDER_CONSTANT,
-            value=0  # 黑色填充
-        )
+        # 先提取原始字符图像（不扩展）
+        char_img = binary_image[y:y+h, x:x+w]
+
+        # 对字符图像做边缘扩展（padding），比如上下左右各expand像素
+        if expand > 0:
+            char_img = cv2.copyMakeBorder(
+                char_img,
+                top=expand,
+                bottom=expand,
+                left=expand,
+                right=expand,
+                borderType=cv2.BORDER_CONSTANT,
+                value=0
+            )
 
         # 处理粘连字符
         split_imgs = split_connected_chars(char_img)
 
         for sub_char in split_imgs:
-            # 跳过无效字符（宽或高小于3，或宽高为0）
+            # 跳过无效字符
             if sub_char.shape[0] < 3 or sub_char.shape[1] < 3:
+                continue
+            # 跳过全黑图像
+            if np.sum(sub_char) == 0:
                 continue
 
             h, w = sub_char.shape[:2]
-            # 新增：如果w或h为0，直接跳过，防止resize报错
-            if w == 0 or h == 0:
-                continue
-
-            # 计算缩放比例，保持长宽比
-            scale = min(output_size[0] / h, output_size[1] / w)
+            # 先将字符缩放到较小尺寸（比如20x20）
+            target_size = 20
+            scale = min(target_size / h, target_size / w)
             new_h = int(h * scale)
             new_w = int(w * scale)
-
-            # 新增：如果缩放后宽或高为0，也跳过
             if new_h == 0 or new_w == 0:
-                print(f"警告：缩放后宽或高为0，已跳过。new_h={new_h}, new_w={new_w}")
                 continue
-
-            # 按比例缩放
             resized = cv2.resize(sub_char, (new_w, new_h), interpolation=cv2.INTER_AREA)
 
-            # 计算边界填充（补白）
+            # 再用padding补白到28x28
             delta_w = output_size[1] - new_w
             delta_h = output_size[0] - new_h
             top = delta_h // 2
             bottom = delta_h - top
             left = delta_w // 2
             right = delta_w - left
-
-            # 填充矩阵
             padded = cv2.copyMakeBorder(
                 resized,
                 top=top,
@@ -101,7 +98,7 @@ def process_and_save_chars(
                 left=left,
                 right=right,
                 borderType=cv2.BORDER_CONSTANT,
-                value=0  # 黑色背景
+                value=0
             )
 
             # 反色
@@ -158,17 +155,4 @@ def process_expression(model, processed_image, expr_boxes, original_image, mode,
     # 可视化算式
     visualize_results(original_image, expr_boxes, saved_chars)
 
-    # 识别等式
-    equation = recognize_equation(model, saved_chars, mode, class_names)
-    print(f"    Recognized Equation: {equation}")
 
-    # 计算结果
-    try:
-        result = calculate(equation)
-        print(f"    Calculated Result: {result}\n")
-    except ValueError as calc_error:
-        print(f"    Calculation Error: {calc_error}\n")
-
-    for idx, pred in enumerate(predictions):
-        print(f"字符{idx}预测概率分布：{pred}")
-        print(f"最大概率类别：{np.argmax(pred)}, 概率：{np.max(pred)}")
