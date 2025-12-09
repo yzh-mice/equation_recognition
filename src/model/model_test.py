@@ -8,7 +8,7 @@ if __name__ == "__main__":
     (x_train, y_train), (x_val, y_val) = data_loading()
 
     # 加载已经训练好的模型
-    model_path = 'my_model'
+    model_path = 'my_model\\my_model.keras'
     try:
         cnn_model = tf.keras.models.load_model(model_path)
         print(f"成功加载模型: {model_path}")

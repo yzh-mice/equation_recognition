@@ -17,8 +17,8 @@ from image_processing.detector import detect_characters
 from image_processing.image_processor import preprocess_image, load_image
 from image_processing.char_processor import process_and_save_chars, recognize_equation
 from calculator.calculator import calculate
-from calculator.corrector import grade_equation  # 新增批改模块
-from calculator.solver import solve_equation, solve_equation_system  # 顶部导入
+from calculator.corrector import grade_equation  
+from calculator.solver import solve_equation, solve_equation_system  
 
 # 19类
 class_names_list_19 = [
@@ -241,8 +241,8 @@ class EquationRecognitionApp:
         BASE_DIR = Path(__file__).parent.parent.absolute()  # 获取项目根目录
 
         # 加载两个模型
-        self.model_equation = load_model("my_model.keras")                # 方程模式
-        self.model_pattern = load_model("my_model_no_17_18.keras")        # 计算/批改模式
+        self.model_equation = load_model("my_model\\my_model.keras")                # 方程模式
+        self.model_pattern = load_model("my_model\\my_model_no_17_18.keras")        # 计算/批改模式
 
         # 创建界面组件
         self._create_widgets()

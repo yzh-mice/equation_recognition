@@ -51,7 +51,7 @@ def detect_characters(
     char_merge_threshold: float = 0.3    # 字符合并水平阈值
 ) -> List[List[List[Tuple[int, int, int, int]]]]:
     """
-    改进版字符检测流程：
+    字符检测流程：
     1. 检测原始边界框
     2. 垂直方向合并为行
     3. 每行内水平合并相邻字符
@@ -80,7 +80,7 @@ def detect_characters(
                 break
         if not found:
             rows.append([box])
-# -------- 合并孤立小框到上方最近行 --------
+
     all_boxes = [box for row in rows for box in row]
     if all_boxes:
         avg_height = np.mean([b[3] for b in all_boxes])
@@ -105,7 +105,6 @@ def detect_characters(
             for box in to_remove:
                 rows[row_idx].remove(box)
 
-# -------- 合并结束 --------
     # 每行内水平合并
     merged_rows = []
     for row in rows:

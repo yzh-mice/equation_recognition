@@ -75,7 +75,7 @@ def rotate_image(image, angle_rad, fill_value=1.0):
         transforms=transforms,
         output_shape=[height, width],
         fill_value=float(fill_value),
-        interpolation='BILINEAR'  # 或 'NEAREST'
+        interpolation='BILINEAR'  
     )
 
     if is_single_image:
@@ -109,7 +109,7 @@ def data_loading():
     image_val_mnist = (image_val_mnist / 255.0)[..., tf.newaxis]      # (10000, 28, 28, 1)
 
     # 加载自定义数据集
-    data_dir = 'data\data\data'
+    data_dir = 'data\data'
     batch_size = 32
     img_height = 28
     img_width = 28

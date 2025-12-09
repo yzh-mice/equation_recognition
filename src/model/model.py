@@ -26,13 +26,12 @@ class_names_list = [class_names_map[i] for i in range(16)]
 
 # 构建并编译模型
 def build_and_compile_model(input_shape=(28, 28, 1), num_classes=19):
-    # 分层差异化正则化配置
-    conv_reg = regularizers.l2(1e-4)    # 卷积层较小正则化
-    dense_reg = regularizers.l2(1e-3)   # 全连接层较强正则化
-    last_reg = regularizers.l2(1e-4)    # 输出层轻微正则化
+    conv_reg = regularizers.l2(1e-4)    
+    dense_reg = regularizers.l2(1e-3)   
+    last_reg = regularizers.l2(1e-4)    
 
     model = tf.keras.Sequential([
-        # 卷积块1 (加入BN和SpatialDropout)
+        # 卷积块1 
         layers.Conv2D(32, 3, padding='same', activation='relu', input_shape=input_shape, kernel_regularizer=conv_reg),
         layers.BatchNormalization(),
         layers.MaxPooling2D(),
@@ -55,7 +54,7 @@ def build_and_compile_model(input_shape=(28, 28, 1), num_classes=19):
         layers.BatchNormalization(),
         layers.Dropout(0.5),  # 全连接层使用更高Dropout率
 
-        # 输出层 (使用softmax激活，因此损失函数from_logits=False)
+        # 输出层 
         layers.Dense(num_classes, activation='softmax', kernel_regularizer=last_reg)
     ])
 
@@ -196,10 +195,9 @@ if __name__ == "__main__":
 
     # 保存模型
     print("\n--- Saving Model ---")
-    cnn_model.save('my_model.keras') # 保存为 Keras 格式
-    print("Model saved to 'my_model.keras'")
+    cnn_model.save('my_model\\my_model.keras')
 
-        # 过滤掉标签为17、18的样本
+    # 过滤掉标签为17、18的样本
     mask_train = np.logical_and(y_train != 17, y_train != 18)
     x_train_no_17_18 = x_train[mask_train]
     y_train_no_17_18 = y_train[mask_train]
@@ -222,4 +220,4 @@ if __name__ == "__main__":
     )
 
     # 保存模型
-    cnn_model_no_17_18.save('my_model_no_17_18.keras')
+    cnn_model_no_17_18.save('my_model\\my_model_no_17_18.keras')
